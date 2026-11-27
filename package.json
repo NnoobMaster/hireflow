@@ -1,0 +1,32 @@
+{
+  "name": "hireflow",
+  "version": "1.0.0",
+  "description": "HireFlow: AI-powered LinkedIn job automation. JD to LinkedIn-ready job, one-active-job lifecycle, own apply page, automatic CV collection and AI screening.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "keywords": [
+    "linkedin",
+    "job-posting",
+    "automation",
+    "hr",
+    "claude",
+    "nodejs"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.40.0",
+    "archiver": "^7.0.1",
+    "chokidar": "^3.6.0",
+    "dotenv": "^16.4.5",
+    "exceljs": "^4.4.0",
+    "express": "^4.21.0",
+    "mammoth": "^1.8.0",
+    "multer": "^1.4.5-lts.1",
+    "pdf-parse": "1.1.1"
+  }
+}

@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HireFlow · HR Dashboard</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --blue:#0a66c2; --bg:#f4f2ee; --card:#fff; --text:#1d2226; --muted:#5e6b74; --line:#e0dfdc;
+          --ok:#137333; --okbg:#e6f4ea; --warn:#8a5300; --warnbg:#fff4e0; --err:#b3261e; --errbg:#fdecea; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--bg); color:var(--text); font-size:14px; }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:12px 22px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; position:sticky; top:0; z-index:5; }
+  header h1 { font-size:18px; margin:0; } header h1 b { color:var(--blue); }
+  .pill { font-size:12px; padding:3px 10px; border-radius:20px; background:#eee; margin-left:4px; white-space:nowrap; }
+  .pill.ok { background:var(--okbg); color:var(--ok); } .pill.bad { background:var(--errbg); color:var(--err); } .pill.warn { background:var(--warnbg); color:var(--warn); }
+  .layout { display:grid; grid-template-columns:280px 1fr; gap:18px; max-width:1300px; margin:18px auto; padding:0 16px; }
+  @media (max-width:900px){ .layout { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:16px; }
+  .card h2 { font-size:15px; margin:0 0 12px; display:flex; align-items:center; gap:8px; }
+  .num { display:inline-flex; width:22px; height:22px; border-radius:50%; background:var(--blue); color:#fff; align-items:center; justify-content:center; font-size:12px; flex:none; }
+  .num.done { background:var(--ok); }
+  button, .btn { font:inherit; font-weight:600; border:none; border-radius:18px; padding:8px 16px; cursor:pointer; background:var(--blue); color:#fff; text-decoration:none; display:inline-block; white-space:nowrap; }
+  .ghost { background:#fff !important; color:var(--blue) !important; border:1px solid var(--blue) !important; }
+  .danger { background:#fff !important; color:var(--err) !important; border:1px solid var(--err) !important; }
+  .sm { padding:4px 10px; font-size:12px; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .link { background:none; border:none; color:var(--blue); padding:0; font-weight:600; font-size:12px; cursor:pointer; }
+  input[type=text], textarea, select { width:100%; font:inherit; padding:8px 10px; border:1px solid #c7c7c7; border-radius:6px; background:#fff; }
+  textarea { resize:vertical; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .mt { margin-top:12px; }
+  .muted { color:var(--muted); }
+  .alert { padding:10px 14px; border-radius:8px; margin-bottom:12px; }
+  .alert.warn { background:var(--warnbg); color:var(--warn); } .alert.err { background:var(--errbg); color:var(--err); } .alert.ok { background:var(--okbg); color:var(--ok); }
+  /* sidebar */
+  .joblist .item { padding:10px 12px; border-radius:8px; cursor:pointer; border:1px solid transparent; margin-bottom:4px; }
+  .joblist .item:hover { background:#f3f6f8; } .joblist .item.sel { border-color:var(--blue); background:#eef3f8; }
+  .joblist .t { font-weight:600; } .joblist .s { font-size:12px; color:var(--muted); margin-top:2px; }
+  .badge { font-size:11px; font-weight:700; padding:2px 8px; border-radius:10px; text-transform:uppercase; letter-spacing:.3px; }
+  .b-active { background:var(--okbg); color:var(--ok); } .b-draft { background:#eceff1; color:#455a64; } .b-closed { background:#f1e9e9; color:#7a4a4a; }
+  /* fields */
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:700px){ .grid { grid-template-columns:1fr; } }
+  .f label { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); font-weight:700; margin-bottom:4px; text-transform:uppercase; letter-spacing:.3px; }
+  .full { grid-column:1/-1; }
+  .stats { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+  .stat { background:#f6f8fa; border-radius:8px; padding:8px 14px; } .stat b { font-size:18px; display:block; }
+  #drop { border:2px dashed #b9b9b9; border-radius:10px; padding:30px; text-align:center; cursor:pointer; color:var(--muted); }
+  #drop.over { border-color:var(--blue); background:#eef3f8; }
+  /* table */
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; font-size:11px; text-transform:uppercase; color:var(--muted); padding:8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  td { padding:8px; border-bottom:1px solid #f0f0f0; vertical-align:top; }
+  tr.main { cursor:pointer; } tr.main:hover td { background:#fafbfc; }
+  .score { display:inline-block; min-width:38px; text-align:center; font-weight:700; padding:3px 6px; border-radius:6px; }
+  .s-hi { background:var(--okbg); color:var(--ok); } .s-mid { background:var(--warnbg); color:var(--warn); } .s-lo { background:var(--errbg); color:var(--err); } .s-na { background:#eee; color:#777; }
+  .detail td { background:#fafbfc; }
+  .detail ul { margin:4px 0 8px 18px; padding:0; }
+  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#1d2226; color:#fff; padding:12px 18px; border-radius:8px; z-index:20; max-width:90vw; }
+  .spinner { display:inline-block; width:14px; height:14px; border:2px solid currentColor; border-top-color:transparent; border-radius:50%; animation:spin .8s linear infinite; vertical-align:-2px; margin-right:6px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1><b>Hire</b>Flow <span class="muted" id="companyName" style="font-weight:400;font-size:14px"></span></h1>
+  <div class="row">
+    <span>AI <span id="aiPill" class="pill">…</span></span>
+    <span>LinkedIn <span id="liPill" class="pill">…</span></span>
+    <a id="connectBtn" class="btn ghost sm hidden" href="/auth/linkedin">Connect LinkedIn</a>
+  </div>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="card">
+      <button style="width:100%" onclick="showNew()">＋ New job from JD</button>
+    </div>
+    <div class="card joblist"><h2>Jobs</h2><div id="jobList"><span class="muted">No jobs yet</span></div></div>
+  </aside>
+
+  <main>
+    <div id="globalAlert"></div>
+
+    <!-- NEW JOB -->
+    <section id="newView">
+      <div class="card">
+        <h2><span class="num">1</span>Upload the job description</h2>
+        <div id="drop"><strong>Drop the JD here</strong> or click to choose<br><small>.docx · .pdf · .txt</small>
+          <input type="file" id="jdFile" accept=".docx,.pdf,.txt,.md" hidden></div>
+        <details class="mt"><summary class="muted">…or paste the JD text</summary>
+          <textarea id="jdText" rows="7" class="mt" placeholder="Paste job description"></textarea></details>
+        <div class="row mt"><button id="genBtn">Generate job with AI</button><span id="jdName" class="muted"></span></div>
+        <div id="genMsg" class="mt"></div>
+        <p class="muted mt" style="margin-bottom:0">Tip: you can also drop JD files into the <code>inbox</code> folder on the server PC.</p>
+      </div>
+    </section>
+
+    <!-- JOB DETAIL -->
+    <section id="jobView" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <div><span id="jStatus" class="badge"></span> <span id="jDays" class="muted"></span>
+            <h2 id="jTitle" style="font-size:20px;margin:6px 0 0"></h2></div>
+          <div class="row">
+            <button id="liveBtn">🚀 Go live</button>
+            <button id="closeBtn" class="danger">Close job</button>
+          </div>
+        </div>
+        <div id="jAlerts" class="mt"></div>
+        <div class="stats" id="jStats"></div>
+        <div class="row mt"><span class="muted">Apply link:</span> <code id="jApply"></code>
+          <button class="link" onclick="copy(cur.applyUrl, this)">Copy</button>
+          <a class="link" id="jApplyOpen" target="_blank">Open ↗</a></div>
+      </div>
+
+      <!-- LinkedIn checklist -->
+      <div class="card" id="checklist">
+        <h2>LinkedIn checklist <span class="muted" style="font-weight:400">(about 1 minute, free job post)</span></h2>
+        <div id="ckClose" class="alert warn hidden"></div>
+        <ol style="margin:0;padding-left:18px;line-height:1.9">
+          <li><b>Close the previous job on LinkedIn</b> (free plan allows one active job).
+            <a href="https://www.linkedin.com/my-items/posted-jobs/" target="_blank" class="link">Open my posted jobs ↗</a></li>
+          <li><b>Post this job:</b> <a href="https://www.linkedin.com/job-posting/" target="_blank" class="link">Open “Post a job” ↗</a>
+            and paste the fields below.</li>
+          <li>At <b>“How do you want to receive applicants?”</b> choose <b>External website</b> and paste the apply link
+            <button class="link" onclick="copy(cur.applyUrl, this)">Copy apply link</button></li>
+          <li>Optional: paste the LinkedIn job URL here so it's on record
+            <div class="row mt"><input type="text" id="liJobUrl" placeholder="https://www.linkedin.com/jobs/view/..." style="max-width:420px">
+              <button class="ghost sm" onclick="saveField('linkedinJobUrl', $('liJobUrl').value, this)">Save</button></div></li>
+        </ol>
+      </div>
+
+      <!-- Fields -->
+      <div class="card">
+        <h2>LinkedIn job fields <span class="muted" style="font-weight:400">edit if needed, then copy</span></h2>
+        <div id="jMissing"></div>
+        <div class="grid" id="fields"></div>
+        <div class="row mt"><button id="saveFields" class="ghost">Save changes</button>
+          <a class="btn ghost" id="txtDl">Download as .txt</a></div>
+      </div>
+
+      <!-- Company post -->
+      <div class="card">
+        <h2>“We're hiring” post on the company page <span class="muted" style="font-weight:400">(automatic via LinkedIn API)</span></h2>
+        <textarea id="hiringPost" rows="10"></textarea>
+        <div class="row mt"><button id="pubBtn">Publish to company page</button><span id="pubInfo" class="muted"></span></div>
+      </div>
+
+      <!-- Applicants -->
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2 style="margin:0">Applicants <span class="muted" id="aCount" style="font-weight:400"></span></h2>
+          <div class="row">
+            <input type="text" id="aSearch" placeholder="Search name / email" style="width:180px">
+            <select id="aFilter" style="width:140px"><option value="">All statuses</option><option value="new">New</option>
+              <option value="shortlisted">Shortlisted</option><option value="on-hold">On hold</option><option value="rejected">Rejected</option></select>
+            <a class="btn ghost sm" id="xlsxDl">⬇ Excel</a>
+            <a class="btn sm" id="zipDl">⬇ All CVs (ZIP)</a>
+          </div>
+        </div>
+        <div style="overflow-x:auto" class="mt">
+          <table><thead><tr><th>AI score</th><th>Candidate</th><th>Experience</th><th>Notice</th><th>CTC (cur / exp)</th><th>Applied</th><th>Status</th><th></th></tr></thead>
+            <tbody id="aBody"></tbody></table>
+        </div>
+        <p class="muted" style="font-size:12px;margin-bottom:0">AI scores are decision support based only on job-relevant CV content. HR makes the final decision.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let status = {}, jobs = [], cur = null, applicants = [], openRow = null, pollTimer = null, jdFile = null;
+
+async function api(url, opts = {}) {
+  const r = await fetch(url, opts);
+  const ct = r.headers.get('content-type') || '';
+  const data = ct.includes('json') ? await r.json() : await r.text();
+  if (!r.ok) throw new Error(data.error || data || r.statusText);
+  return data;
+}
+function toast(msg, ms = 3500) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), ms); }
+async function copy(text, btn) { await navigator.clipboard.writeText(text); if (btn) { const o = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(() => btn.textContent = o, 1200); } }
+const fmtDate = (d) => d ? new Date(d).toLocaleString('en-IN', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }) : '';
+function busy(btn, on, label) { btn.disabled = on; if (on) { btn.dataset.l = btn.innerHTML; btn.innerHTML = `<span class="spinner"></span>${label}`; } else btn.innerHTML = btn.dataset.l; }
+
+// ---------- status & job list ----------
+async function loadStatus() {
+  status = await api('/api/admin/status');
+  $('companyName').textContent = '· ' + status.company;
+  $('aiPill').textContent = status.ai ? 'ready' : 'key missing'; $('aiPill').className = 'pill ' + (status.ai ? 'ok' : 'bad');
+  const li = status.linkedin;
+  $('liPill').textContent = !li.configured ? 'not set up' : li.connected ? 'connected' : 'not connected';
+  $('liPill').className = 'pill ' + (li.connected ? 'ok' : li.configured ? 'bad' : 'warn');
+  $('connectBtn').classList.toggle('hidden', !li.configured || li.connected);
+  $('globalAlert').innerHTML = status.isLocalOnly
+    ? `<div class="alert warn"><b>Apply page is only on this PC</b> (${esc(status.publicBaseUrl)}). Candidates can't open it yet. Put it online (README → “Go online”) and set PUBLIC_BASE_URL.</div>` : '';
+  if (new URLSearchParams(location.search).get('linkedin') === 'connected') { toast('LinkedIn connected ✓'); history.replaceState({}, '', '/admin'); }
+}
+
+async function loadJobs(selectId) {
+  jobs = await api('/api/admin/jobs');
+  $('jobList').innerHTML = jobs.length ? jobs.map(j => `
+    <div class="item ${cur && cur.id === j.id ? 'sel' : ''}" onclick="openJob('${j.id}')">
+      <div class="t">${esc(j.title)}</div>
+      <div class="s"><span class="badge b-${j.status}">${j.status}</span> · ${j.counts.total} applicant${j.counts.total === 1 ? '' : 's'}${j.counts.strong ? ` · ${j.counts.strong} strong` : ''}</div>
+    </div>`).join('') : '<span class="muted">No jobs yet</span>';
+  if (selectId) openJob(selectId);
+  else if (!cur && jobs.length) openJob((jobs.find(j => j.status === 'active') || jobs[0]).id);
+}
+
+// ---------- new job ----------
+function showNew() {
+  cur = null; clearInterval(pollTimer);
+  $('newView').classList.remove('hidden'); $('jobView').classList.add('hidden');
+  $('genMsg').innerHTML = '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  $('drop').classList.add('over'); setTimeout(() => $('drop').classList.remove('over'), 1500);
+  toast('Upload a JD file or paste the text, then click "Generate job with AI"');
+  loadJobs();
+}
+const drop = $('drop');
+drop.onclick = () => $('jdFile').click();
+$('jdFile').onclick = (e) => e.stopPropagation();
+$('jdFile').onchange = e => pickJd(e.target.files[0]);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); pickJd(e.dataTransfer.files[0]); };
+function pickJd(f) { if (f) { jdFile = f; $('jdName').textContent = '📄 ' + f.name; } }
+$('genBtn').onclick = async () => {
+  const text = $('jdText').value.trim();
+  if (!jdFile && !text) return $('genMsg').innerHTML = '<div class="alert err">Choose a JD file or paste the text.</div>';
+  const fd = new FormData(); if (jdFile) fd.append('jd', jdFile); else fd.append('text', text);
+  busy($('genBtn'), true, 'AI is reading the JD…'); $('genMsg').innerHTML = '';
+  try {
+    const job = await api('/api/admin/jobs/generate', { method: 'POST', body: fd });
+    jdFile = null; $('jdName').textContent = ''; $('jdText').value = ''; $('jdFile').value = '';
+    toast('Job drafted ✓ Review the fields, then Go live');
+    await loadJobs(job.id);
+  } catch (e) { $('genMsg').innerHTML = `<div class="alert err">${esc(e.message)}</div>`; }
+  finally { busy($('genBtn'), false); }
+};
+
+// ---------- job detail ----------
+const FIELDS = [['title','Job title'],['company','Company'],['workplaceType','Workplace type'],['location','Job location'],
+  ['employmentType','Job type'],['experienceLevel','Experience level'],['experienceYears','Experience (years)'],['salary','Salary']];
+
+async function openJob(id) {
+  cur = await api('/api/admin/jobs/' + id);
+  openRow = null;
+  $('newView').classList.add('hidden'); $('jobView').classList.remove('hidden');
+  document.querySelectorAll('.joblist .item').forEach(el => el.classList.toggle('sel', el.getAttribute('onclick').includes(id)));
+  renderJob(); await loadApplicants();
+  clearInterval(pollTimer);
+  if (cur.status === 'active') pollTimer = setInterval(() => loadApplicants(true), 20000);
+}
+
+function renderJob() {
+  const j = cur;
+  $('jTitle').textContent = j.title;
+  $('jStatus').className = 'badge b-' + j.status; $('jStatus').textContent = j.status;
+  $('jDays').textContent = j.status === 'active' ? `live for ${j.daysActive} day${j.daysActive === 1 ? '' : 's'}` :
+    j.status === 'closed' ? `closed ${fmtDate(j.closedAt)}${j.closeReason ? ' · ' + j.closeReason : ''}` : 'not live yet';
+  $('liveBtn').classList.toggle('hidden', j.status !== 'draft');
+  $('closeBtn').classList.toggle('hidden', j.status !== 'active');
+  $('checklist').classList.toggle('hidden', j.status === 'closed');
+  $('jApply').textContent = j.applyUrl; $('jApplyOpen').href = j.applyUrl;
+  $('liJobUrl').value = j.linkedinJobUrl || '';
+  $('jStats').innerHTML = [['Applicants', j.counts.total], ['Strong matches', j.counts.strong], ['Shortlisted', j.counts.shortlisted], ['Unreviewed', j.counts.new]]
+    .map(([k, v]) => `<div class="stat"><b>${v}</b><span class="muted">${k}</span></div>`).join('');
+  let alerts = '';
+  if (j.status === 'draft') alerts += `<div class="alert warn">Draft: review the fields below, then click <b>Go live</b>. Going live closes the current active job automatically.</div>`;
+  if (j.status === 'active' && j.daysActive >= 14) alerts += `<div class="alert warn">Live for ${j.daysActive} days. LinkedIn free jobs lose reach after about 14 days. Consider reposting.</div>`;
+  if (j.status === 'closed') alerts += `<div class="alert ok">Closed. Apply page no longer accepts CVs. All CVs and the Excel sheet are archived. Use <b>⬇ All CVs (ZIP)</b>.</div>`;
+  $('jAlerts').innerHTML = alerts;
+  $('jMissing').innerHTML = j.missingInfo?.length ? `<div class="alert warn"><b>Check before posting:</b> ${j.missingInfo.map(esc).join(' • ')}</div>` : '';
+
+  const ro = j.status === 'closed' ? 'readonly' : '';
+  $('fields').innerHTML = FIELDS.map(([k, l]) => `<div class="f"><label>${l}<button class="link" onclick="copy($('f_${k}').value,this)">Copy</button></label>
+      <input type="text" id="f_${k}" value="${esc(j[k])}" ${ro}></div>`).join('') +
+    `<div class="f full"><label>Skills (comma separated, max 10)<button class="link" onclick="copy($('f_skills').value,this)">Copy</button></label>
+      <input type="text" id="f_skills" value="${esc((j.skills || []).join(', '))}" ${ro}></div>
+     <div class="f full"><label>Description<button class="link" onclick="copy($('f_description').value,this)">Copy</button></label>
+      <textarea id="f_description" rows="14" ${ro}>${esc(j.description)}</textarea></div>`;
+  $('saveFields').classList.toggle('hidden', j.status === 'closed');
+  $('txtDl').href = `/api/admin/jobs/${j.id}/text`;
+  $('hiringPost').value = j.hiringPost;
+  $('pubBtn').disabled = !status.linkedin?.connected || j.status === 'closed';
+  $('pubInfo').innerHTML = j.linkedinPostUrl ? `Posted ✓ <a href="${esc(j.linkedinPostUrl)}" target="_blank">view</a>` :
+    !status.linkedin?.connected ? 'Connect LinkedIn (top right) to enable' : '';
+  $('xlsxDl').href = `/api/admin/jobs/${j.id}/export.xlsx`; $('zipDl').href = `/api/admin/jobs/${j.id}/cvs.zip`;
+  const lastClosed = jobs.filter(x => x.status === 'closed' && x.closeReason === 'replaced').sort((a, b) => b.closedAt.localeCompare(a.closedAt))[0];
+  $('ckClose').classList.toggle('hidden', !(j.status === 'active' && lastClosed));
+  if (lastClosed) $('ckClose').innerHTML = `HireFlow closed <b>${esc(lastClosed.title)}</b> and archived its CVs. Also close it on LinkedIn (step 1).`;
+}
+
+async function saveField(k, v, btn) { cur = await api('/api/admin/jobs/' + cur.id, { method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ [k]: v }) }); if (btn) copyFlash(btn, 'Saved ✓'); }
+function copyFlash(btn, t) { const o = btn.textContent; btn.textContent = t; setTimeout(() => btn.textContent = o, 1200); }
+$('saveFields').onclick = async () => {
+  const body = {}; FIELDS.forEach(([k]) => body[k] = $('f_' + k).value); body.skills = $('f_skills').value; body.description = $('f_description').value; body.hiringPost = $('hiringPost').value;
+  try { cur = await api('/api/admin/jobs/' + cur.id, { method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }); renderJob(); loadJobs(); toast('Saved ✓'); }
+  catch (e) { toast(e.message); }
+};
+
+$('liveBtn').onclick = async () => {
+  const active = jobs.find(j => j.status === 'active' && j.id !== cur.id);
+  const msg = active ? `Go live with "${cur.title}"?\n\nThis will automatically CLOSE "${active.title}" (${active.counts.total} applicants): its apply page stops accepting CVs and all CVs are archived.` : `Go live with "${cur.title}"?`;
+  if (!confirm(msg)) return;
+  busy($('liveBtn'), true, 'Going live…');
+  try {
+    const r = await api(`/api/admin/jobs/${cur.id}/activate`, { method: 'POST' });
+    toast(r.closed.length ? `Live ✓ Closed "${r.closed[0].title}" and archived ${r.closed[0].counts.total} CVs` : 'Live ✓ Now post it on LinkedIn using the checklist', 5000);
+    await loadJobs(cur.id);
+  } catch (e) { toast(e.message); } finally { busy($('liveBtn'), false); }
+};
+$('closeBtn').onclick = async () => {
+  if (!confirm(`Close "${cur.title}"? The apply page will stop accepting CVs. (Also close it on LinkedIn.)`)) return;
+  try { await api(`/api/admin/jobs/${cur.id}/close`, { method: 'POST' }); toast('Job closed, CVs archived ✓'); await loadJobs(cur.id); } catch (e) { toast(e.message); }
+};
+$('pubBtn').onclick = async () => {
+  if (!confirm('Publish this post publicly on your LinkedIn company page?')) return;
+  busy($('pubBtn'), true, 'Publishing…');
+  try { const r = await api(`/api/admin/jobs/${cur.id}/post-hiring`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text: $('hiringPost').value }) });
+    toast('Published on company page ✓'); cur.linkedinPostUrl = r.url; renderJob(); }
+  catch (e) { toast(e.message, 6000); } finally { busy($('pubBtn'), false); }
+};
+
+// ---------- applicants ----------
+async function loadApplicants(silent) {
+  if (!cur) return;
+  const fresh = await api(`/api/admin/jobs/${cur.id}/applicants`);
+  if (silent && fresh.length > applicants.length) toast(`${fresh.length - applicants.length} new application(s)`);
+  applicants = fresh; renderApplicants();
+}
+function scoreBadge(a) {
+  if (a.ai?.status === 'pending') return '<span class="score s-na" title="AI is screening"><span class="spinner"></span></span>';
+  if (a.ai?.status !== 'done') return `<span class="score s-na" title="${esc(a.ai?.error || 'Not screened')}">–</span>`;
+  const s = a.ai.score, c = s >= 75 ? 's-hi' : s >= 55 ? 's-mid' : 's-lo';
+  return `<span class="score ${c}" title="${esc(a.ai.recommendation)}">${s}</span>`;
+}
+function renderApplicants() {
+  const q = $('aSearch').value.toLowerCase(), f = $('aFilter').value;
+  const list = applicants.filter(a => (!f || a.status === f) && (!q || (a.name + a.email).toLowerCase().includes(q)));
+  $('aCount').textContent = `(${list.length}${list.length !== applicants.length ? ' of ' + applicants.length : ''})`;
+  if (!list.length) { $('aBody').innerHTML = `<tr><td colspan="8" class="muted" style="padding:20px;text-align:center">${applicants.length ? 'No matches' : 'No applications yet. They appear here automatically.'}</td></tr>`; return; }
+  $('aBody').innerHTML = list.map(a => `
+    <tr class="main" onclick="toggleRow('${a.id}', event)">
+      <td>${scoreBadge(a)}</td>
+      <td><b>${esc(a.name)}</b><br><span class="muted">${esc(a.ai?.currentRole || a.location || '')}</span></td>
+      <td>${esc(a.totalExperience || a.ai?.yearsExperience || '')}</td>
+      <td>${esc(a.noticePeriod)}</td>
+      <td>${esc(a.currentCtc || '–')} / ${esc(a.expectedCtc || '–')}</td>
+      <td class="muted">${fmtDate(a.appliedAt)}</td>
+      <td><select onclick="event.stopPropagation()" onchange="setStatus('${a.id}', this.value)">
+        ${['new','shortlisted','on-hold','rejected'].map(s => `<option value="${s}" ${a.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
+      <td><a class="btn ghost sm" href="/api/admin/applicants/${a.id}/cv" onclick="event.stopPropagation()">CV</a></td>
+    </tr>
+    ${openRow === a.id ? `<tr class="detail"><td></td><td colspan="7">
+      ${a.ai?.status === 'done' ? `<b>${esc(a.ai.recommendation)}</b> · ${esc(a.ai.summary)}
+        <div class="grid mt"><div><b>Strengths</b><ul>${(a.ai.strengths||[]).map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
+        <div><b>Gaps</b><ul>${(a.ai.gaps||[]).map(s => `<li>${esc(s)}</li>`).join('') || '<li>None noted</li>'}</ul></div></div>` :
+        `<span class="muted">${a.ai?.status === 'pending' ? 'AI screening in progress…' : 'Not screened. ' + esc(a.ai?.error || '')}</span>`}
+      <div class="row mt">📧 <a href="mailto:${esc(a.email)}">${esc(a.email)}</a> · 📞 <a href="tel:${esc(a.phone)}">${esc(a.phone)}</a>
+        ${a.linkedinUrl ? `· <a href="${esc(a.linkedinUrl)}" target="_blank">LinkedIn ↗</a>` : ''} · source: ${esc(a.source)}
+        <button class="link" onclick="rescreen('${a.id}')">↻ Re-run AI screening</button></div>
+      <textarea class="mt" rows="2" placeholder="HR notes (saved automatically)" onchange="saveNotes('${a.id}', this.value)">${esc(a.notes)}</textarea>
+    </td></tr>` : ''}`).join('');
+}
+function toggleRow(id, e) { if (['A','SELECT','BUTTON','TEXTAREA'].includes(e.target.tagName)) return; openRow = openRow === id ? null : id; renderApplicants(); }
+async function setStatus(id, s) { await api('/api/admin/applicants/' + id, { method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ status: s }) }); applicants.find(a => a.id === id).status = s; toast('Status updated'); }
+async function saveNotes(id, notes) { await api('/api/admin/applicants/' + id, { method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ notes }) }); applicants.find(a => a.id === id).notes = notes; toast('Notes saved'); }
+async function rescreen(id) { try { await api(`/api/admin/applicants/${id}/rescreen`, { method: 'POST' }); toast('Re-screening…'); loadApplicants(); } catch (e) { toast(e.message); } }
+$('aSearch').oninput = renderApplicants; $('aFilter').onchange = renderApplicants;
+
+(async () => { await loadStatus(); await loadJobs(); if (!jobs.length) showNew(); })();
+</script>
+</body>
+</html>
